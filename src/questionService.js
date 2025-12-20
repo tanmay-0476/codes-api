@@ -36,6 +36,25 @@ function getQuestionById(id) {
   return questions.find((q) => Number(q.id) === Number(id)) || null;
 }
 
+/**
+ * Returns an array of all questions with only id and title (no codes).
+ * Optimized for lightweight listing without large code payloads.
+ */
+function getAllQuestionTitles() {
+  const questions = readQuestions();
+  return questions.map((q) => ({ id: q.id, title: q.title }));
+}
+
+/**
+ * Returns a single question's id and title by ID (no codes).
+ * Returns null if question not found.
+ */
+function getQuestionTitleById(id) {
+  const question = getQuestionById(id);
+  if (!question) return null;
+  return { id: question.id, title: question.title };
+}
+
 function addQuestion(question) {
   const questions = readQuestions();
   if (questions.some((q) => Number(q.id) === Number(question.id))) {
@@ -97,6 +116,8 @@ function deleteQuestion(id) {
 module.exports = {
   getAllQuestions,
   getQuestionById,
+  getAllQuestionTitles,
+  getQuestionTitleById,
   addQuestion,
   updateQuestion,
   deleteQuestion
