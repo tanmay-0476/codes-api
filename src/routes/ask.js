@@ -20,8 +20,83 @@ function badRequest(message) {
 }
 
 /**
+ * Validates and normalizes question, language, and level inputs.
+ *
+ * @param {Object} input
+ * @returns {{ question: string, language: string, level: string }}
+ */
+function validateAskInput(input) {
+  const rawQuestion = input.question;
+  if (typeof rawQuestion !== 'string' || !rawQuestion.trim()) {
+    throw badRequest('Field "question" is required and must be a non-empty string.');
+  }
+
+  const question = rawQuestion.trim();
+  if (question.length > MAX_QUESTION_LENGTH) {
+    throw badRequest(`Field "question" must be at most ${MAX_QUESTION_LENGTH} characters.`);
+  }
+
+  let language = 'JavaScript';
+  if (input.language !== undefined) {
+    if (typeof input.language !== 'string' || !input.language.trim()) {
+      throw badRequest('Field "language" must be a non-empty string when provided.');
+    }
+    language = input.language.trim();
+  }
+
+  let level = 'beginner';
+  if (input.level !== undefined) {
+    if (typeof input.level !== 'string' || !ALLOWED_LEVELS.has(input.level.trim())) {
+      throw badRequest('Field "level" must be one of: beginner, intermediate, advanced.');
+    }
+    level = input.level.trim();
+  }
+
+  return { question, language, level };
+}
+
+/**
+ * GET /ask?q=...
+ * Terminal-friendly shortcut returning plain text by default (or JSON with ?format=json).
+ */
+router.get('/', async (req, res, next) => {
+  try {
+    const rawQuestion = req.query.q !== undefined ? req.query.q : req.query.question;
+    const rawLanguage = req.query.language !== undefined ? req.query.language : req.query.lang;
+    const { question, language, level } = validateAskInput({
+      question: rawQuestion,
+      language: rawLanguage,
+      level: req.query.level
+    });
+
+    const { provider, fallbackUsed, answer } = await askAIWithProvider(question, {
+      language,
+      level
+    });
+
+    const acceptHeader = req.get('Accept') || '';
+    const wantsJson =
+      req.query.format === 'json' ||
+      (req.query.format !== 'text' && acceptHeader.includes('application/json'));
+
+    if (wantsJson) {
+      return res.json({
+        provider,
+        fallbackUsed,
+        question,
+        answer
+      });
+    }
+
+    return res.type('text/plain').send(answer);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
  * POST /ask
- * Accepts a coding question and returns an AI-generated answer in JSON or plain text.
+ * Accepts a coding question in JSON and returns JSON by default (or plain text if requested).
  */
 router.post('/', async (req, res, next) => {
   try {
@@ -29,34 +104,7 @@ router.post('/', async (req, res, next) => {
       ? req.body
       : {};
 
-    if (typeof body.question !== 'string') {
-      throw badRequest('Field "question" is required and must be a non-empty string.');
-    }
-
-    const question = body.question.trim();
-    if (!question) {
-      throw badRequest('Field "question" is required and must be a non-empty string.');
-    }
-
-    if (question.length > MAX_QUESTION_LENGTH) {
-      throw badRequest(`Field "question" must be at most ${MAX_QUESTION_LENGTH} characters.`);
-    }
-
-    let language = 'JavaScript';
-    if (body.language !== undefined) {
-      if (typeof body.language !== 'string' || !body.language.trim()) {
-        throw badRequest('Field "language" must be a non-empty string when provided.');
-      }
-      language = body.language.trim();
-    }
-
-    let level = 'beginner';
-    if (body.level !== undefined) {
-      if (typeof body.level !== 'string' || !ALLOWED_LEVELS.has(body.level.trim())) {
-        throw badRequest('Field "level" must be one of: beginner, intermediate, advanced.');
-      }
-      level = body.level.trim();
-    }
+    const { question, language, level } = validateAskInput(body);
 
     const { provider, fallbackUsed, answer } = await askAIWithProvider(question, {
       language,

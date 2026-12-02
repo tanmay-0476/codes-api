@@ -120,6 +120,20 @@ Response:
 }
 ```
 
+### `GET /ask` (Quick Terminal Shortcut)
+
+Returns plain text by default (or JSON with `?format=json`).
+
+```bash
+curl -G "http://localhost:3000/ask" --data-urlencode "q=What is a JavaScript closure?"
+```
+
+Or add a one-line function to `~/.zshrc`:
+
+```zsh
+ask() { curl -sG "http://localhost:3000/ask" --data-urlencode "q=$*"; echo; }
+```
+
 ### `POST /ask`
 
 Submits a coding question and returns an AI-generated explanation and example.
