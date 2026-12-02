@@ -1,3 +1,8 @@
+# Render Blueprint for codes-api
+# Configure AI_PROVIDER, AI_FALLBACK_PROVIDER, GEMINI_API_KEY, GEMINI_MODEL,
+# XAI_API_KEY, and GROK_MODEL in Render's Environment settings
+# (never commit real API keys to this file).
+
 services:
   - type: web
     name: codes-api
@@ -6,12 +11,20 @@ services:
     plan: free
     buildCommand: npm install
     startCommand: npm start
+    autoDeploy: true
+    healthCheckPath: /
     envVars:
       - key: NODE_ENV
         value: production
-    autoDeploy: true
-    healthCheckPath: /
-    disk:
-      name: data
-      mountPath: /opt/render/project/src
-      sizeGB: 1
+      - key: AI_PROVIDER
+        value: grok
+      - key: AI_FALLBACK_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GROK_MODEL
+        value: grok-4.7
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: XAI_API_KEY
+        sync: false
