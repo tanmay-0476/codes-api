@@ -34,13 +34,13 @@ Be careful not to confuse **Groq** with **xAI Grok** — they are separate servi
 
 - **Groq** ([https://console.groq.com](https://console.groq.com) | API: `https://api.groq.com`):
   - Keys start with `gsk_`
-  - Configured with `GROQ_API_KEY` and `GROQ_MODEL` (default `llama-3.3-70b-versatile`)
+  - Configured with `GROQ_API_KEY` and `GROQ_MODEL` (default `openai/gpt-oss-120b`)
 - **xAI Grok** ([https://console.x.ai](https://console.x.ai) | API: `https://api.x.ai`):
   - Keys start with `xai-`
   - Configured with `XAI_API_KEY` and `GROK_MODEL` (default `grok-4.7`)
 - **Google Gemini** ([https://aistudio.google.com/apikey](https://aistudio.google.com/apikey)):
   - Keys start with `AIza`
-  - Configured with `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-2.5-flash`)
+  - Configured with `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.5-flash-lite`)
 
 ## Setup & Running Locally
 
@@ -79,9 +79,9 @@ The API listens on `http://localhost:3000` by default (or `PORT` from `.env`).
 | `AI_PROVIDER` | Primary AI provider: `groq`, `grok`, or `gemini` | `groq` |
 | `AI_FALLBACK_PROVIDER` | Backup provider on primary failure: `groq`, `grok`, `gemini`, or `none` | `gemini` |
 | `GROQ_API_KEY` | Groq API key (`gsk_...`) | `your_groq_api_key` |
-| `GROQ_MODEL` | Groq model ID | `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | Groq model ID | `openai/gpt-oss-120b` |
 | `GEMINI_API_KEY` | Google Gemini API key (`AIza...`) | `your_gemini_api_key` |
-| `GEMINI_MODEL` | Gemini model ID | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | Gemini model ID | `gemini-3.5-flash-lite` |
 | `XAI_API_KEY` | xAI Grok API key (`xai-...`, optional) | `your_xai_api_key` |
 | `GROK_MODEL` | xAI Grok model ID | `grok-4.7` |
 | `API_ACCESS_TOKEN` | Optional Bearer token required for `/ask` when set | _(unset locally)_ |
@@ -187,8 +187,8 @@ If `API_ACCESS_TOKEN` is enabled, include `-H "Authorization: Bearer YOUR_API_AC
    - `AI_PROVIDER=groq`
    - `AI_FALLBACK_PROVIDER=gemini`
    - `GROQ_API_KEY` (your `gsk_...` key)
-   - `GROQ_MODEL=llama-3.3-70b-versatile`
+   - `GROQ_MODEL=openai/gpt-oss-120b`
    - `GEMINI_API_KEY` (your `AIza...` key)
-   - `GEMINI_MODEL=gemini-2.5-flash`
+   - `GEMINI_MODEL=gemini-3.5-flash-lite`
    - `API_ACCESS_TOKEN` (recommended before public deployment)
 3. Render builds with `npm install` and starts with `npm start`.

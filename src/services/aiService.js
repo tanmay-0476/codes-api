@@ -1,5 +1,5 @@
-const GROQ_DEFAULT_MODEL = 'llama-3.3-70b-versatile';
-const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
+const GROQ_DEFAULT_MODEL = 'openai/gpt-oss-120b';
+const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const GROK_DEFAULT_MODEL = 'grok-4.7';
 const REQUEST_TIMEOUT_MS = 30000;
 
