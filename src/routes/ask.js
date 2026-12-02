@@ -58,7 +58,10 @@ router.post('/', async (req, res, next) => {
       level = body.level.trim();
     }
 
-    const { provider, answer } = await askAIWithProvider(question, { language, level });
+    const { provider, fallbackUsed, answer } = await askAIWithProvider(question, {
+      language,
+      level
+    });
 
     if (wantsPlainText(req)) {
       return res.type('text/plain').send(answer);
@@ -66,6 +69,7 @@ router.post('/', async (req, res, next) => {
 
     return res.json({
       provider,
+      fallbackUsed,
       question,
       answer
     });

@@ -1,7 +1,6 @@
 # Render Blueprint for codes-api
-# Configure AI_PROVIDER, AI_FALLBACK_PROVIDER, GEMINI_API_KEY, GEMINI_MODEL,
-# XAI_API_KEY, and GROK_MODEL in Render's Environment settings
-# (never commit real API keys to this file).
+# Configure GROQ_API_KEY, GEMINI_API_KEY, XAI_API_KEY, and optional API_ACCESS_TOKEN
+# in Render's Environment settings (never commit real API keys to this file).
 
 services:
   - type: web
@@ -17,13 +16,17 @@ services:
       - key: NODE_ENV
         value: production
       - key: AI_PROVIDER
-        value: grok
+        value: groq
       - key: AI_FALLBACK_PROVIDER
         value: gemini
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
       - key: GROK_MODEL
         value: grok-4.7
+      - key: GROQ_API_KEY
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: XAI_API_KEY

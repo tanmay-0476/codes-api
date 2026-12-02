@@ -1,6 +1,6 @@
 # codes-api
 
-A minimal Node.js + Express REST API that answers coding questions using an AI model (xAI Grok primary with automatic Google Gemini fallback, or vice versa), designed to work cleanly from the terminal with `curl`.
+A minimal Node.js + Express REST API that answers coding questions using AI models — defaulting to **Groq** (`AI_PROVIDER=groq`) with automatic **Google Gemini** fallback (`AI_FALLBACK_PROVIDER=gemini`), plus optional **xAI Grok** support — designed to work cleanly from the terminal with `curl`.
 
 > **Disclaimer:** This API returns AI-generated answers and code examples that may occasionally contain mistakes or outdated details. Always review and test generated code before using it in production.
 
@@ -26,7 +26,21 @@ A minimal Node.js + Express REST API that answers coding questions using an AI m
 ## Requirements
 
 - Node.js `>=18` (uses built-in `fetch`)
-- An API key for xAI Grok and/or Google Gemini
+- API key(s) for Groq, Google Gemini, and/or xAI Grok
+
+## Providers & Key Formats
+
+Be careful not to confuse **Groq** with **xAI Grok** — they are separate services with different endpoints and key prefixes:
+
+- **Groq** ([https://console.groq.com](https://console.groq.com) | API: `https://api.groq.com`):
+  - Keys start with `gsk_`
+  - Configured with `GROQ_API_KEY` and `GROQ_MODEL` (default `llama-3.3-70b-versatile`)
+- **xAI Grok** ([https://console.x.ai](https://console.x.ai) | API: `https://api.x.ai`):
+  - Keys start with `xai-`
+  - Configured with `XAI_API_KEY` and `GROK_MODEL` (default `grok-4.7`)
+- **Google Gemini** ([https://aistudio.google.com/apikey](https://aistudio.google.com/apikey)):
+  - Keys start with `AIza`
+  - Configured with `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-2.5-flash`)
 
 ## Setup & Running Locally
 
@@ -42,7 +56,7 @@ A minimal Node.js + Express REST API that answers coding questions using an AI m
    cp .env.example .env
    ```
 
-3. Edit `.env` and add your API key(s) along with `AI_PROVIDER` (`grok` or `gemini`) and optional `AI_FALLBACK_PROVIDER`.
+3. Edit `.env` and add your real API key(s) (`GROQ_API_KEY`, `GEMINI_API_KEY`, and optionally `XAI_API_KEY` or `API_ACCESS_TOKEN`).
 
 4. Start the server:
 
@@ -62,24 +76,30 @@ The API listens on `http://localhost:3000` by default (or `PORT` from `.env`).
 
 | Variable | Description | Default / Example |
 | --- | --- | --- |
-| `AI_PROVIDER` | Primary AI backend: `grok` or `gemini` | `grok` |
-| `AI_FALLBACK_PROVIDER` | Optional backup AI backend if primary fails (`gemini`, `grok`, or empty) | `gemini` |
-| `XAI_API_KEY` | xAI Grok API key (required when using `grok`) | `your_xai_api_key` |
-| `GROK_MODEL` | Grok model ID | `grok-4.7` |
-| `GEMINI_API_KEY` | Google Gemini API key (required when using `gemini`) | `your_gemini_api_key` |
+| `AI_PROVIDER` | Primary AI provider: `groq`, `grok`, or `gemini` | `groq` |
+| `AI_FALLBACK_PROVIDER` | Backup provider on primary failure: `groq`, `grok`, `gemini`, or `none` | `gemini` |
+| `GROQ_API_KEY` | Groq API key (`gsk_...`) | `your_groq_api_key` |
+| `GROQ_MODEL` | Groq model ID | `llama-3.3-70b-versatile` |
+| `GEMINI_API_KEY` | Google Gemini API key (`AIza...`) | `your_gemini_api_key` |
 | `GEMINI_MODEL` | Gemini model ID | `gemini-2.5-flash` |
+| `XAI_API_KEY` | xAI Grok API key (`xai-...`, optional) | `your_xai_api_key` |
+| `GROK_MODEL` | xAI Grok model ID | `grok-4.7` |
+| `API_ACCESS_TOKEN` | Optional Bearer token required for `/ask` when set | _(unset locally)_ |
 | `PORT` | HTTP port for the Express server | `3000` |
 
-### Automatic Primary + Fallback Behavior
+> **Security Note:** Never commit `.env` or any real API key to Git. `.gitignore` excludes `.env` and `.env.*` while keeping `.env.example`.
 
-When `AI_PROVIDER=grok` and `AI_FALLBACK_PROVIDER=gemini`, requests are sent to Grok first. If Grok fails (for example due to quota limits, rate limiting, network issues, or an upstream error), the API automatically retries the request using Gemini and returns `"provider": "gemini"` in the JSON response.
+## Primary & Fallback Behavior
 
-### Getting an API Key Safely
+- `AI_PROVIDER` selects the primary provider (`groq` by default).
+- `AI_FALLBACK_PROVIDER` selects the backup provider (`gemini` by default). Set `AI_FALLBACK_PROVIDER=none` to disable fallback.
+- If the primary provider fails (e.g. rate limit / HTTP 429, quota exhaustion, timeout, 5xx, or network error), the API automatically retries the exact same `question`, `language`, and `level` on the fallback provider.
+- The JSON response indicates which provider answered and whether fallback was used (`"fallbackUsed": true` or `false`).
 
-- **xAI Grok:** Create an API key in the [xAI Console](https://console.x.ai/), then set `XAI_API_KEY` in `.env` (locally) or in your hosting provider's environment settings.
-- **Google Gemini:** Create an API key in [Google AI Studio](https://aistudio.google.com/apikey), then set `GEMINI_API_KEY` in `.env` (locally) or in your hosting provider's environment settings.
+## Rate Limiting & Optional Access Token
 
-> **Security Note:** Never commit `.env` or any real API key to Git. `.gitignore` already excludes `.env` and `.env.*` (while keeping `.env.example`).
+- `POST /ask` is rate-limited to **20 requests per 15 minutes per IP** (returns HTTP `429` when exceeded). `GET /` is not rate-limited.
+- If `API_ACCESS_TOKEN` is set, requests to `/ask` must include `Authorization: Bearer <API_ACCESS_TOKEN>` (missing or invalid tokens return HTTP `401`). If unset, `/ask` allows unauthenticated requests and logs a startup warning.
 
 ## API Endpoints
 
@@ -110,6 +130,36 @@ Submits a coding question and returns an AI-generated explanation and example.
 - `language` (string, optional, defaults to `"JavaScript"`)
 - `level` (string, optional, one of `"beginner"`, `"intermediate"`, `"advanced"`, defaults to `"beginner"`)
 
+#### JSON response (default)
+
+```bash
+curl -X POST "http://localhost:3000/ask" \
+  -H "Content-Type: application/json" \
+  -d '{"question":"What is a JavaScript closure?"}'
+```
+
+Example JSON response when Groq succeeds:
+
+```json
+{
+  "provider": "groq",
+  "fallbackUsed": false,
+  "question": "What is a JavaScript closure?",
+  "answer": "..."
+}
+```
+
+Example JSON response when Groq failed and Gemini fallback answered:
+
+```json
+{
+  "provider": "gemini",
+  "fallbackUsed": true,
+  "question": "What is a JavaScript closure?",
+  "answer": "..."
+}
+```
+
 #### Plain-text response (recommended for terminal)
 
 Pass `?format=text` or header `Accept: text/plain`:
@@ -120,41 +170,25 @@ curl -X POST "http://localhost:3000/ask?format=text" \
   -d '{"question":"What is a JavaScript closure?"}'
 ```
 
-With optional `language` and `level` using `Accept: text/plain`:
+#### With optional `language` and `level`
 
 ```bash
 curl -X POST "http://localhost:3000/ask" \
   -H "Content-Type: application/json" \
-  -H "Accept: text/plain" \
   -d '{"question":"Explain async/await vs Promises","language":"TypeScript","level":"intermediate"}'
 ```
 
-#### JSON response (default)
-
-```bash
-curl -X POST "http://localhost:3000/ask" \
-  -H "Content-Type: application/json" \
-  -d '{"question":"What is a JavaScript closure?"}'
-```
-
-Example JSON response:
-
-```json
-{
-  "provider": "grok",
-  "question": "What is a JavaScript closure?",
-  "answer": "..."
-}
-```
+If `API_ACCESS_TOKEN` is enabled, include `-H "Authorization: Bearer YOUR_API_ACCESS_TOKEN"`.
 
 ## Deploying on Render
 
 1. Connect this repository to Render using `render.yaml` (or as a Node Web Service).
 2. In the Render dashboard, open **Environment** for the service and set:
-   - `AI_PROVIDER` (`grok` or `gemini`)
-   - `AI_FALLBACK_PROVIDER` (`gemini` or `grok`)
-   - `XAI_API_KEY` (if using Grok)
-   - `GROK_MODEL` (e.g. `grok-4.7`)
-   - `GEMINI_API_KEY` (if using Gemini)
-   - `GEMINI_MODEL` (e.g. `gemini-2.5-flash`)
+   - `AI_PROVIDER=groq`
+   - `AI_FALLBACK_PROVIDER=gemini`
+   - `GROQ_API_KEY` (your `gsk_...` key)
+   - `GROQ_MODEL=llama-3.3-70b-versatile`
+   - `GEMINI_API_KEY` (your `AIza...` key)
+   - `GEMINI_MODEL=gemini-2.5-flash`
+   - `API_ACCESS_TOKEN` (recommended before public deployment)
 3. Render builds with `npm install` and starts with `npm start`.
