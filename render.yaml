@@ -1,5 +1,5 @@
 # Render Blueprint for codes-api
-# Configure GROQ_API_KEY, GEMINI_API_KEY, XAI_API_KEY, and optional API_ACCESS_TOKEN
+# Configure GROQ_API_KEY, GEMINI_API_KEY, and optional API_ACCESS_TOKEN
 # in Render's Environment settings (never commit real API keys to this file).
 
 services:
@@ -23,11 +23,7 @@ services:
         value: openai/gpt-oss-120b
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
-      - key: GROK_MODEL
-        value: grok-4.7
       - key: GROQ_API_KEY
         sync: false
       - key: GEMINI_API_KEY
-        sync: false
-      - key: XAI_API_KEY
         sync: false

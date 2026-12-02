@@ -56,7 +56,7 @@ Be careful not to confuse **Groq** with **xAI Grok** — they are separate servi
    cp .env.example .env
    ```
 
-3. Edit `.env` and add your real API key(s) (`GROQ_API_KEY`, `GEMINI_API_KEY`, and optionally `XAI_API_KEY` or `API_ACCESS_TOKEN`).
+3. Edit `.env` and add your real API key(s) (`GROQ_API_KEY`, `GEMINI_API_KEY`, and optionally `API_ACCESS_TOKEN`).
 
 4. Start the server:
 
